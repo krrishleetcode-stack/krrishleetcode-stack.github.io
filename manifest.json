@@ -2,6 +2,7 @@
   "name": "Semester Timetable",
   "short_name": "Timetable",
   "description": "College weekly timetable and attendance tracker.",
+  "id": "./schedule.html",
   "start_url": "./schedule.html",
   "scope": "./",
   "display": "standalone",
