@@ -1,0 +1,1598 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Semester Timetable — College Schedule Maker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <meta name="theme-color" content="#0F1318" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Timetable" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <link rel="stylesheet" href="schedule.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Header & Primary Controls -->
+    <header class="app-header">
+      <div class="title-group">
+        <div class="title-row">
+          <input
+            type="text"
+            id="timetableTitle"
+            class="editable-title"
+            value="Semester Timetable"
+            maxlength="48"
+            aria-label="Timetable title"
+            spellcheck="false"
+          />
+          <span class="save-status" id="saveStatus" aria-live="polite">
+            <span class="save-dot"></span>
+            <span id="saveStatusText">Saved locally</span>
+          </span>
+        </div>
+        <p class="subtitle">Click any slot to schedule, use ✓ / ✕ on subject boxes to mark attendance, or drag blocks to rearrange.</p>
+      </div>
+
+      <div class="toolbar" role="toolbar" aria-label="Timetable actions">
+        <button type="button" class="btn btn-primary" id="addBlockBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          <span>Add Block</span>
+        </button>
+
+        <button type="button" class="btn" id="attendanceOverviewBtn" title="View & manage attendance by subject">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          <span>Attendance</span>
+          <span class="att-pill-chip tabular" id="headerAttendanceChip">—</span>
+        </button>
+
+        <div class="toolbar-divider" aria-hidden="true"></div>
+
+        <button type="button" class="btn btn-toggle" id="toggleSundayBtn" aria-pressed="false" title="Show or hide Sunday">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+          <span>Sunday</span>
+        </button>
+
+        <button type="button" class="btn btn-ghost" id="resetSampleBtn" title="Restore sample college schedule">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+          <span class="btn-label-hide-sm">Reset Sample</span>
+        </button>
+
+        <button type="button" class="btn btn-ghost" id="clearAllBtn" title="Remove all scheduled blocks">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+          <span class="btn-label-hide-sm">Clear All</span>
+        </button>
+
+        <div class="toolbar-divider" aria-hidden="true"></div>
+
+        <button type="button" class="btn" id="printBtn" title="Print timetable">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+          <span class="btn-label-hide-sm">Print</span>
+        </button>
+
+        <button type="button" class="btn btn-icon" id="themeToggleBtn" aria-label="Switch to light theme" title="Toggle light/dark theme">
+          <svg id="iconSun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg id="iconMoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="display:none"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Category Legend & Hour Summary -->
+    <section class="legend-bar" aria-label="Category summary">
+      <div class="legend-items" id="legendItems"></div>
+      <div class="legend-summary-right">
+        <div class="legend-total">
+          <span>Overall Attendance</span>
+          <strong class="tabular" id="legendOverallAttendance">—</strong>
+        </div>
+        <div class="legend-total">
+          <span>Weekly Total</span>
+          <strong class="tabular" id="totalWeeklyHours">0 hrs</strong>
+        </div>
+      </div>
+    </section>
+
+    <!-- Weekly Timetable Grid -->
+    <main class="timetable-wrapper" aria-label="Weekly timetable">
+      <div class="timetable-grid" id="timetableGrid"></div>
+    </main>
+
+    <!-- Subtle Footer -->
+    <footer class="app-footer">
+      <span>Hours: 8:00 AM – 9:00 PM &middot; Attendance is synced across all blocks with the same subject name</span>
+      <span>Changes are saved automatically in your browser.</span>
+    </footer>
+  </div>
+
+  <!-- Add / Edit Event Modal -->
+  <div class="modal-backdrop" id="eventModal" role="dialog" aria-modal="true" aria-labelledby="eventModalTitle" hidden>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 class="modal-title" id="eventModalTitle">Add Schedule Block</h2>
+        <button type="button" class="modal-close" id="closeEventModalBtn" aria-label="Close dialog">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form id="eventForm" novalidate>
+        <div class="modal-body">
+          <div class="form-group">
+            <label class="form-label" for="eventTitleInput">Subject / Title</label>
+            <input type="text" id="eventTitleInput" class="form-control" placeholder="e.g., Database Management Systems" maxlength="60" required />
+          </div>
+
+          <div class="form-group">
+            <span class="form-label" id="categoryGroupLabel">Category</span>
+            <div class="category-picker" id="categoryPicker" role="radiogroup" aria-labelledby="categoryGroupLabel"></div>
+          </div>
+
+          <div class="form-row-3">
+            <div class="form-group">
+              <label class="form-label" for="eventDaySelect">Day</label>
+              <select id="eventDaySelect" class="form-control"></select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="eventStartSelect">Start Time</label>
+              <select id="eventStartSelect" class="form-control tabular"></select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="eventDurationSelect">Duration</label>
+              <select id="eventDurationSelect" class="form-control tabular">
+                <option value="1">1 hr</option>
+                <option value="2">2 hrs</option>
+                <option value="3">3 hrs</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Attendance Section inside Add/Edit Modal -->
+          <div class="att-modal-panel">
+            <div class="att-panel-top">
+              <label class="checkbox-label">
+                <input type="checkbox" id="eventTrackAttendance" />
+                <span>Track attendance for this subject</span>
+              </label>
+              <span class="att-badge tabular" id="modalAttBadge">—</span>
+            </div>
+
+            <div class="att-controls-body" id="modalAttControls">
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label" for="eventAttendedInput">Classes Attended</label>
+                  <input type="number" id="eventAttendedInput" class="form-control tabular" min="0" max="999" value="0" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="eventTotalClassesInput">Total Held</label>
+                  <input type="number" id="eventTotalClassesInput" class="form-control tabular" min="0" max="999" value="0" />
+                </div>
+              </div>
+
+              <div class="att-quick-row">
+                <button type="button" class="btn btn-sm att-btn-present" id="modalMarkPresentBtn">+ Present</button>
+                <button type="button" class="btn btn-sm att-btn-absent" id="modalMarkAbsentBtn">+ Absent</button>
+                <button type="button" class="btn btn-sm btn-ghost" id="modalResetAttBtn">Reset</button>
+              </div>
+
+              <p class="att-hint" id="modalAttHint">Mark Present or Absent to start tracking percentage.</p>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="eventRoomInput">Room / Location (optional)</label>
+            <input type="text" id="eventRoomInput" class="form-control" placeholder="e.g., Room 204, CS Lab 2, Library" maxlength="36" />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="eventNotesInput">Notes (optional)</label>
+            <textarea id="eventNotesInput" class="form-control" placeholder="Topics, assignment reminders, or readings..." maxlength="160"></textarea>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-danger" id="deleteEventBtn" style="display:none">Delete</button>
+          <div class="modal-footer-right">
+            <button type="button" class="btn btn-ghost" id="cancelEventBtn">Cancel</button>
+            <button type="submit" class="btn btn-primary" id="saveEventBtn">Save Block</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Attendance Overview Modal -->
+  <div class="modal-backdrop" id="attendanceModal" role="dialog" aria-modal="true" aria-labelledby="attendanceModalTitle" hidden>
+    <div class="modal-dialog modal-wide">
+      <div class="modal-header">
+        <h2 class="modal-title" id="attendanceModalTitle">Subject Attendance</h2>
+        <button type="button" class="modal-close" id="closeAttendanceModalBtn" aria-label="Close dialog">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="att-overview-summary">
+          <div class="att-overall-metric">
+            <span class="att-overall-label">Overall Attendance</span>
+            <span class="att-overall-value tabular" id="overviewOverallValue">—</span>
+          </div>
+          <div class="att-target-control">
+            <label for="minAttendanceInput">Target %</label>
+            <input type="number" id="minAttendanceInput" class="form-control att-target-input tabular" min="1" max="100" value="75" />
+          </div>
+        </div>
+        <div class="att-subject-list" id="attendanceSubjectList"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" id="resetAllAttendanceBtn">Reset All Counts</button>
+        <div class="modal-footer-right">
+          <button type="button" class="btn btn-primary" id="doneAttendanceBtn">Done</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirmation Modal (Reset Sample / Clear All / Reset Attendance) -->
+  <div class="modal-backdrop" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle" hidden>
+    <div class="modal-dialog" style="max-width: 390px;">
+      <div class="modal-header">
+        <h2 class="modal-title" id="confirmModalTitle">Confirm Action</h2>
+        <button type="button" class="modal-close" id="closeConfirmModalBtn" aria-label="Close dialog">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p class="confirm-text" id="confirmModalMessage"></p>
+      </div>
+      <div class="modal-footer">
+        <div class="modal-footer-right">
+          <button type="button" class="btn btn-ghost" id="cancelConfirmBtn">Cancel</button>
+          <button type="button" class="btn btn-primary" id="acceptConfirmBtn">Confirm</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const STORAGE_KEY = 'college_timetable_v1';
+      const START_HOUR = 8;   // 8:00 AM
+      const END_HOUR = 21;    // 9:00 PM (exclusive end; last 1-hr slot starts at 8:00 PM)
+      const TOTAL_HOURS = END_HOUR - START_HOUR;
+      const DEFAULT_TRACKED_CATEGORIES = new Set(['lecture', 'lab']);
+
+      const DAYS = [
+        { index: 0, name: 'Monday', short: 'Mon', jsDay: 1 },
+        { index: 1, name: 'Tuesday', short: 'Tue', jsDay: 2 },
+        { index: 2, name: 'Wednesday', short: 'Wed', jsDay: 3 },
+        { index: 3, name: 'Thursday', short: 'Thu', jsDay: 4 },
+        { index: 4, name: 'Friday', short: 'Fri', jsDay: 5 },
+        { index: 5, name: 'Saturday', short: 'Sat', jsDay: 6 },
+        { index: 6, name: 'Sunday', short: 'Sun', jsDay: 0 }
+      ];
+
+      const CATEGORIES = {
+        lecture:  { label: 'Lecture',           cssVar: '--cat-lecture-accent',  bgVar: '--cat-lecture-bg' },
+        lab:      { label: 'Lab',               cssVar: '--cat-lab-accent',      bgVar: '--cat-lab-bg' },
+        study:    { label: 'Self-Study',        cssVar: '--cat-study-accent',    bgVar: '--cat-study-bg' },
+        practice: { label: 'Practice / Coding', cssVar: '--cat-practice-accent', bgVar: '--cat-practice-bg' },
+        personal: { label: 'Personal / Break',  cssVar: '--cat-personal-accent', bgVar: '--cat-personal-bg' }
+      };
+
+      const CATEGORY_KEYS = Object.keys(CATEGORIES);
+
+      /* Clean, balanced portfolio-ready sample college schedule */
+      function getSampleEvents() {
+        return [
+          { id: 's1',  title: 'Data Structures & Algorithms', category: 'lecture',  day: 0, startHour: 9,  duration: 1, room: 'Room 204',   notes: 'Trees, graphs & asymptotic analysis', trackAttendance: true },
+          { id: 's2',  title: 'Database Management Systems',  category: 'lecture',  day: 0, startHour: 11, duration: 1, room: 'Room 108',   notes: 'Normalization & indexing', trackAttendance: true },
+          { id: 's3',  title: 'Lunch & Recharge',             category: 'personal', day: 0, startHour: 13, duration: 1, room: 'Cafeteria',  notes: '', trackAttendance: false },
+          { id: 's4',  title: 'DBMS Lab',                     category: 'lab',      day: 0, startHour: 14, duration: 2, room: 'CS Lab 2',   notes: 'Bring SQL query sheet', trackAttendance: true },
+          { id: 's5',  title: 'DSA Problem Solving',          category: 'practice', day: 0, startHour: 18, duration: 2, room: 'Desk',       notes: '2 medium graph problems', trackAttendance: false },
+
+          { id: 's6',  title: 'Operating Systems',            category: 'lecture',  day: 1, startHour: 9,  duration: 1, room: 'Room 302',   notes: 'CPU scheduling algorithms', trackAttendance: true },
+          { id: 's7',  title: 'Computer Networks',            category: 'lecture',  day: 1, startHour: 10, duration: 1, room: 'Room 204',   notes: 'TCP congestion control', trackAttendance: true },
+          { id: 's8',  title: 'Lunch Break',                  category: 'personal', day: 1, startHour: 13, duration: 1, room: '',           notes: '', trackAttendance: false },
+          { id: 's9',  title: 'Java Programming Lab',         category: 'lab',      day: 1, startHour: 14, duration: 2, room: 'CS Lab 1',   notes: 'Multithreading exercises', trackAttendance: true },
+          { id: 's10', title: 'OS Notes & Revision',          category: 'study',    day: 1, startHour: 17, duration: 2, room: 'Library',    notes: 'Review chapter 5 slides', trackAttendance: false },
+
+          { id: 's11', title: 'Data Structures & Algorithms', category: 'lecture',  day: 2, startHour: 9,  duration: 1, room: 'Room 204',   notes: '', trackAttendance: true },
+          { id: 's12', title: 'Discrete Mathematics',         category: 'lecture',  day: 2, startHour: 11, duration: 1, room: 'Hall B',     notes: 'Recurrence relations', trackAttendance: true },
+          { id: 's13', title: 'Lunch & Walk',                 category: 'personal', day: 2, startHour: 13, duration: 1, room: 'Campus',     notes: '', trackAttendance: false },
+          { id: 's14', title: 'DBMS Self-Study',              category: 'study',    day: 2, startHour: 15, duration: 2, room: 'Library',    notes: 'Practice ER-to-relational mapping', trackAttendance: false },
+          { id: 's15', title: 'Web Dev Side Project',         category: 'practice', day: 2, startHour: 18, duration: 2, room: 'Hostel',     notes: 'Build portfolio timetable app', trackAttendance: false },
+
+          { id: 's16', title: 'Operating Systems',            category: 'lecture',  day: 3, startHour: 9,  duration: 1, room: 'Room 302',   notes: '', trackAttendance: true },
+          { id: 's17', title: 'Database Management Systems',  category: 'lecture',  day: 3, startHour: 10, duration: 1, room: 'Room 108',   notes: '', trackAttendance: true },
+          { id: 's18', title: 'Lunch Break',                  category: 'personal', day: 3, startHour: 13, duration: 1, room: '',           notes: '', trackAttendance: false },
+          { id: 's19', title: 'Networks & Socket Lab',        category: 'lab',      day: 3, startHour: 14, duration: 2, room: 'Net Lab',    notes: 'Wireshark packet capture', trackAttendance: true },
+          { id: 's20', title: 'Discrete Math Practice',       category: 'study',    day: 3, startHour: 18, duration: 2, room: 'Desk',       notes: 'Weekly problem set', trackAttendance: false },
+
+          { id: 's21', title: 'Computer Networks',            category: 'lecture',  day: 4, startHour: 9,  duration: 1, room: 'Room 204',   notes: '', trackAttendance: true },
+          { id: 's22', title: 'Discrete Mathematics',         category: 'lecture',  day: 4, startHour: 11, duration: 1, room: 'Hall B',     notes: '', trackAttendance: true },
+          { id: 's23', title: 'Lunch & Rest',                 category: 'personal', day: 4, startHour: 13, duration: 1, room: '',           notes: '', trackAttendance: false },
+          { id: 's24', title: 'Coding Contest Prep',          category: 'practice', day: 4, startHour: 15, duration: 2, room: 'Study Room', notes: 'Timed 90-min mock set', trackAttendance: false },
+
+          { id: 's25', title: 'Weekly Revision & Reading',    category: 'study',    day: 5, startHour: 10, duration: 3, room: 'Library',    notes: 'Consolidate lectures from Mon–Fri', trackAttendance: false },
+          { id: 's26', title: 'Personal / Errands',           category: 'personal', day: 5, startHour: 14, duration: 2, room: '',           notes: 'Gym, laundry, unwind', trackAttendance: false },
+          { id: 's27', title: 'Open Source / GitHub',         category: 'practice', day: 5, startHour: 17, duration: 2, room: 'Desk',       notes: 'Clean up README & commit changes', trackAttendance: false }
+        ];
+      }
+
+      /* ========================================================================
+         Application State
+         ======================================================================== */
+      let state = {
+        title: 'Semester Timetable',
+        showSunday: false,
+        theme: 'dark',
+        minAttendance: 75,
+        events: [],
+        attendance: {} // { [subjectKey]: { attended: number, total: number } }
+      };
+
+      let editingEventId = null;
+      let selectedCategory = 'lecture';
+      let draggedEventId = null;
+      let confirmCallback = null;
+      let saveTimer = null;
+      let userToggledAttendanceCheckbox = false;
+
+      /* ========================================================================
+         DOM References
+         ======================================================================== */
+      const els = {
+        html: document.documentElement,
+        titleInput: document.getElementById('timetableTitle'),
+        saveStatus: document.getElementById('saveStatus'),
+        saveStatusText: document.getElementById('saveStatusText'),
+        addBlockBtn: document.getElementById('addBlockBtn'),
+        attendanceOverviewBtn: document.getElementById('attendanceOverviewBtn'),
+        headerAttendanceChip: document.getElementById('headerAttendanceChip'),
+        toggleSundayBtn: document.getElementById('toggleSundayBtn'),
+        resetSampleBtn: document.getElementById('resetSampleBtn'),
+        clearAllBtn: document.getElementById('clearAllBtn'),
+        printBtn: document.getElementById('printBtn'),
+        themeToggleBtn: document.getElementById('themeToggleBtn'),
+        iconSun: document.getElementById('iconSun'),
+        iconMoon: document.getElementById('iconMoon'),
+        legendItems: document.getElementById('legendItems'),
+        legendOverallAttendance: document.getElementById('legendOverallAttendance'),
+        totalWeeklyHours: document.getElementById('totalWeeklyHours'),
+        grid: document.getElementById('timetableGrid'),
+
+        eventModal: document.getElementById('eventModal'),
+        eventModalTitle: document.getElementById('eventModalTitle'),
+        closeEventModalBtn: document.getElementById('closeEventModalBtn'),
+        cancelEventBtn: document.getElementById('cancelEventBtn'),
+        deleteEventBtn: document.getElementById('deleteEventBtn'),
+        eventForm: document.getElementById('eventForm'),
+        eventTitleInput: document.getElementById('eventTitleInput'),
+        categoryPicker: document.getElementById('categoryPicker'),
+        eventDaySelect: document.getElementById('eventDaySelect'),
+        eventStartSelect: document.getElementById('eventStartSelect'),
+        eventDurationSelect: document.getElementById('eventDurationSelect'),
+        eventTrackAttendance: document.getElementById('eventTrackAttendance'),
+        modalAttControls: document.getElementById('modalAttControls'),
+        modalAttBadge: document.getElementById('modalAttBadge'),
+        eventAttendedInput: document.getElementById('eventAttendedInput'),
+        eventTotalClassesInput: document.getElementById('eventTotalClassesInput'),
+        modalMarkPresentBtn: document.getElementById('modalMarkPresentBtn'),
+        modalMarkAbsentBtn: document.getElementById('modalMarkAbsentBtn'),
+        modalResetAttBtn: document.getElementById('modalResetAttBtn'),
+        modalAttHint: document.getElementById('modalAttHint'),
+        eventRoomInput: document.getElementById('eventRoomInput'),
+        eventNotesInput: document.getElementById('eventNotesInput'),
+
+        attendanceModal: document.getElementById('attendanceModal'),
+        closeAttendanceModalBtn: document.getElementById('closeAttendanceModalBtn'),
+        doneAttendanceBtn: document.getElementById('doneAttendanceBtn'),
+        resetAllAttendanceBtn: document.getElementById('resetAllAttendanceBtn'),
+        overviewOverallValue: document.getElementById('overviewOverallValue'),
+        minAttendanceInput: document.getElementById('minAttendanceInput'),
+        attendanceSubjectList: document.getElementById('attendanceSubjectList'),
+
+        confirmModal: document.getElementById('confirmModal'),
+        confirmModalTitle: document.getElementById('confirmModalTitle'),
+        confirmModalMessage: document.getElementById('confirmModalMessage'),
+        closeConfirmModalBtn: document.getElementById('closeConfirmModalBtn'),
+        cancelConfirmBtn: document.getElementById('cancelConfirmBtn'),
+        acceptConfirmBtn: document.getElementById('acceptConfirmBtn'),
+
+        toastContainer: document.getElementById('toastContainer')
+      };
+
+      /* ========================================================================
+         Formatting & Attendance Helpers
+         ======================================================================== */
+      function formatHour(hour) {
+        const period = hour >= 12 ? 'PM' : 'AM';
+        const h12 = hour % 12 === 0 ? 12 : hour % 12;
+        return `${h12}:00 ${period}`;
+      }
+
+      function formatTimeRange(startHour, duration) {
+        return `${formatHour(startHour)} – ${formatHour(startHour + duration)}`;
+      }
+
+      function formatHoursLabel(count) {
+        return `${count} ${count === 1 ? 'hr' : 'hrs'}`;
+      }
+
+      function generateId() {
+        return 'ev_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+      }
+
+      function normalizeSubjectKey(title) {
+        return String(title || '').trim().toLowerCase();
+      }
+
+      function isEventAttendanceTracked(ev) {
+        if (typeof ev.trackAttendance === 'boolean') return ev.trackAttendance;
+        return DEFAULT_TRACKED_CATEGORIES.has(ev.category);
+      }
+
+      function getAttendanceRecord(title) {
+        const key = normalizeSubjectKey(title);
+        const rec = key ? state.attendance[key] : null;
+        if (!rec || typeof rec.attended !== 'number' || typeof rec.total !== 'number') {
+          return { attended: 0, total: 0 };
+        }
+        const total = Math.max(0, Math.floor(rec.total));
+        const attended = Math.max(0, Math.min(total, Math.floor(rec.attended)));
+        return { attended, total };
+      }
+
+      function setAttendanceRecord(title, attended, total) {
+        const key = normalizeSubjectKey(title);
+        if (!key) return;
+        const safeTotal = Math.max(0, Math.floor(Number(total) || 0));
+        const safeAttended = Math.max(0, Math.min(safeTotal, Math.floor(Number(attended) || 0)));
+        if (safeTotal === 0) {
+          delete state.attendance[key];
+        } else {
+          state.attendance[key] = { attended: safeAttended, total: safeTotal };
+        }
+      }
+
+      function getAttendancePct(attended, total) {
+        if (!total || total <= 0) return null;
+        return Math.round((attended / total) * 100);
+      }
+
+      function getAttendanceStatusClass(pct) {
+        if (pct === null) return '';
+        const target = state.minAttendance || 75;
+        if (pct >= target) return 'att-good';
+        if (pct >= Math.max(0, target - 10)) return 'att-warn';
+        return 'att-low';
+      }
+
+      function getAttendanceAdvice(attended, total) {
+        const target = state.minAttendance || 75;
+        if (total <= 0) {
+          return `Mark Present or Absent to start tracking against your ${target}% target.`;
+        }
+        const pct = (attended / total) * 100;
+        const targetFrac = target / 100;
+
+        if (pct >= target) {
+          if (targetFrac <= 0) return 'On track.';
+          const canMiss = Math.floor(attended / targetFrac - total);
+          if (canMiss <= 0) {
+            return `On target (${Math.round(pct)}%) — attend the next class to stay ≥${target}%.`;
+          }
+          return `Safe (${Math.round(pct)}%) — you can miss ${canMiss} more ${canMiss === 1 ? 'class' : 'classes'} and stay ≥${target}%.`;
+        } else {
+          if (target >= 100) {
+            return `Below 100% — you cannot reach 100% after missing a class.`;
+          }
+          const needed = Math.ceil((targetFrac * total - attended) / (1 - targetFrac));
+          return `Below ${target}% — attend the next ${needed} consecutive ${needed === 1 ? 'class' : 'classes'} to reach ${target}%.`;
+        }
+      }
+
+      function getTrackedSubjects() {
+        const map = new Map();
+        for (const ev of state.events) {
+          if (!isEventAttendanceTracked(ev)) continue;
+          const key = normalizeSubjectKey(ev.title);
+          if (!key) continue;
+          if (!map.has(key)) {
+            map.set(key, {
+              key,
+              title: ev.title.trim(),
+              category: ev.category,
+              weeklySessions: 1
+            });
+          } else {
+            map.get(key).weeklySessions += 1;
+          }
+        }
+        return Array.from(map.values()).sort((a, b) => a.title.localeCompare(b.title));
+      }
+
+      function getOverallAttendanceStats() {
+        const subjects = getTrackedSubjects();
+        let attended = 0;
+        let total = 0;
+        for (const sub of subjects) {
+          const rec = getAttendanceRecord(sub.title);
+          attended += rec.attended;
+          total += rec.total;
+        }
+        return {
+          attended,
+          total,
+          pct: getAttendancePct(attended, total)
+        };
+      }
+
+      function markSubjectAttendance(title, isPresent) {
+        const prev = getAttendanceRecord(title);
+        const nextAttended = prev.attended + (isPresent ? 1 : 0);
+        const nextTotal = prev.total + 1;
+        setAttendanceRecord(title, nextAttended, nextTotal);
+        saveState();
+        renderAll();
+        if (!els.attendanceModal.hidden) renderAttendanceOverview();
+
+        const nextPct = getAttendancePct(nextAttended, nextTotal);
+        const label = isPresent ? 'Present' : 'Absent';
+        showToast(
+          `${title}: ${label} (${nextAttended}/${nextTotal} · ${nextPct}%)`,
+          isPresent ? 'info' : 'warning',
+          () => {
+            setAttendanceRecord(title, prev.attended, prev.total);
+            saveState();
+            renderAll();
+            if (!els.attendanceModal.hidden) renderAttendanceOverview();
+          }
+        );
+      }
+
+      function getVisibleDays() {
+        return state.showSunday ? DAYS : DAYS.slice(0, 6);
+      }
+
+      function hasOverlap(day, startHour, duration, ignoreId = null) {
+        const endHour = startHour + duration;
+        return state.events.some(ev => {
+          if (ev.id === ignoreId || ev.day !== day) return false;
+          const evEnd = ev.startHour + ev.duration;
+          return startHour < evEnd && endHour > ev.startHour;
+        });
+      }
+
+      function fitsInDay(startHour, duration) {
+        return startHour >= START_HOUR && (startHour + duration) <= END_HOUR;
+      }
+
+      function findFirstOpenSlot() {
+        const visibleDays = getVisibleDays();
+        for (const d of visibleDays) {
+          for (let h = START_HOUR; h < END_HOUR; h++) {
+            if (!hasOverlap(d.index, h, 1)) {
+              return { day: d.index, hour: h };
+            }
+          }
+        }
+        return { day: 0, hour: 9 };
+      }
+
+      /* ========================================================================
+         Persistence (localStorage)
+         ======================================================================== */
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) {
+            state.events = getSampleEvents();
+            state.attendance = {};
+            saveState(true);
+            return;
+          }
+          const parsed = JSON.parse(raw);
+          state.title = typeof parsed.title === 'string' && parsed.title.trim() ? parsed.title : 'Semester Timetable';
+          state.showSunday = Boolean(parsed.showSunday);
+          state.theme = parsed.theme === 'light' ? 'light' : 'dark';
+          const parsedMin = Number(parsed.minAttendance);
+          state.minAttendance = Number.isFinite(parsedMin) && parsedMin >= 1 && parsedMin <= 100 ? Math.round(parsedMin) : 75;
+          state.events = Array.isArray(parsed.events) ? parsed.events.filter(isValidEvent) : getSampleEvents();
+
+          state.attendance = {};
+          if (parsed.attendance && typeof parsed.attendance === 'object') {
+            for (const [k, v] of Object.entries(parsed.attendance)) {
+              if (v && Number.isFinite(Number(v.attended)) && Number.isFinite(Number(v.total))) {
+                const total = Math.max(0, Math.floor(Number(v.total)));
+                const attended = Math.max(0, Math.min(total, Math.floor(Number(v.attended))));
+                if (total > 0) state.attendance[k] = { attended, total };
+              }
+            }
+          }
+        } catch (err) {
+          state.events = getSampleEvents();
+          state.attendance = {};
+        }
+      }
+
+      function isValidEvent(ev) {
+        return ev &&
+          typeof ev.id === 'string' &&
+          typeof ev.title === 'string' &&
+          CATEGORY_KEYS.includes(ev.category) &&
+          Number.isInteger(ev.day) && ev.day >= 0 && ev.day <= 6 &&
+          Number.isInteger(ev.startHour) && ev.startHour >= START_HOUR && ev.startHour < END_HOUR &&
+          Number.isInteger(ev.duration) && ev.duration >= 1 && ev.duration <= 3 &&
+          ev.startHour + ev.duration <= END_HOUR;
+      }
+
+      function saveState(silent = false) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          if (!silent) {
+            els.saveStatus.classList.add('is-saving');
+            els.saveStatusText.textContent = 'Saving…';
+            clearTimeout(saveTimer);
+            saveTimer = setTimeout(() => {
+              els.saveStatus.classList.remove('is-saving');
+              els.saveStatusText.textContent = 'Saved locally';
+            }, 420);
+          }
+        } catch (err) {
+          showToast('Could not save to browser storage.', 'warning');
+        }
+      }
+
+      /* ========================================================================
+         Toast Notifications (with optional Undo)
+         ======================================================================== */
+      function showToast(message, type = 'info', onUndo = null) {
+        const toast = document.createElement('div');
+        toast.className = `toast ${type === 'warning' ? 'toast-warning' : ''}`;
+
+        const dot = document.createElement('span');
+        dot.className = 'toast-dot';
+        toast.appendChild(dot);
+
+        const text = document.createElement('span');
+        text.textContent = message;
+        toast.appendChild(text);
+
+        let dismissed = false;
+        const dismiss = () => {
+          if (dismissed) return;
+          dismissed = true;
+          toast.classList.remove('is-visible');
+          toast.addEventListener('transitionend', () => toast.remove(), { once: true });
+          setTimeout(() => toast.remove(), 300);
+        };
+
+        if (typeof onUndo === 'function') {
+          const undoBtn = document.createElement('button');
+          undoBtn.type = 'button';
+          undoBtn.className = 'toast-undo-btn';
+          undoBtn.textContent = 'Undo';
+          undoBtn.addEventListener('click', () => {
+            onUndo();
+            dismiss();
+          });
+          toast.appendChild(undoBtn);
+        }
+
+        els.toastContainer.appendChild(toast);
+        requestAnimationFrame(() => toast.classList.add('is-visible'));
+        setTimeout(dismiss, onUndo ? 4200 : 2600);
+      }
+
+      /* ========================================================================
+         Theme & Header Controls
+         ======================================================================== */
+      function applyTheme() {
+        els.html.setAttribute('data-theme', state.theme);
+        const isDark = state.theme === 'dark';
+        els.iconSun.style.display = isDark ? 'block' : 'none';
+        els.iconMoon.style.display = isDark ? 'none' : 'block';
+        els.themeToggleBtn.setAttribute('aria-label', isDark ? 'Switch to light theme' : 'Switch to dark theme');
+      }
+
+      function syncHeaderControls() {
+        els.titleInput.value = state.title;
+        els.toggleSundayBtn.setAttribute('aria-pressed', String(state.showSunday));
+        document.title = `${state.title} — College Schedule Maker`;
+
+        const overall = getOverallAttendanceStats();
+        const statusCls = getAttendanceStatusClass(overall.pct);
+        els.headerAttendanceChip.textContent = overall.pct === null ? '—' : `${overall.pct}%`;
+        els.headerAttendanceChip.className = `att-pill-chip tabular${statusCls ? ' ' + statusCls : ''}`;
+
+        els.legendOverallAttendance.textContent = overall.pct === null
+          ? 'Not marked'
+          : `${overall.pct}% (${overall.attended}/${overall.total})`;
+      }
+
+      /* ========================================================================
+         Rendering: Category Legend & Totals
+         ======================================================================== */
+      function renderLegend() {
+        const visibleDayIndices = new Set(getVisibleDays().map(d => d.index));
+        const totals = Object.fromEntries(CATEGORY_KEYS.map(k => [k, 0]));
+        let grandTotal = 0;
+
+        for (const ev of state.events) {
+          if (!visibleDayIndices.has(ev.day)) continue;
+          totals[ev.category] += ev.duration;
+          grandTotal += ev.duration;
+        }
+
+        els.legendItems.innerHTML = '';
+        for (const key of CATEGORY_KEYS) {
+          const cat = CATEGORIES[key];
+          const item = document.createElement('div');
+          item.className = 'legend-item';
+          item.innerHTML = `
+            <span class="legend-swatch" style="background-color: var(${cat.cssVar});"></span>
+            <span>${cat.label}</span>
+            <span class="legend-hours tabular">${formatHoursLabel(totals[key])}</span>
+          `;
+          els.legendItems.appendChild(item);
+        }
+
+        els.totalWeeklyHours.textContent = formatHoursLabel(grandTotal);
+      }
+
+      /* ========================================================================
+         Rendering: Timetable Grid
+         ======================================================================== */
+      function renderGrid() {
+        const visibleDays = getVisibleDays();
+        const todayJsDay = new Date().getDay();
+        els.grid.style.setProperty('--day-count', visibleDays.length);
+        els.grid.innerHTML = '';
+
+        const frag = document.createDocumentFragment();
+
+        // 1. Top-left corner
+        const corner = document.createElement('div');
+        corner.className = 'grid-corner';
+        corner.textContent = 'Time';
+        frag.appendChild(corner);
+
+        // 2. Day headers
+        visibleDays.forEach((day, colIdx) => {
+          const dayTotal = state.events
+            .filter(ev => ev.day === day.index)
+            .reduce((sum, ev) => sum + ev.duration, 0);
+
+          const header = document.createElement('div');
+          header.className = `day-header${day.jsDay === todayJsDay ? ' is-today' : ''}`;
+          header.style.gridColumn = colIdx + 2;
+          header.innerHTML = `
+            <span class="day-name">${day.name}</span>
+            <span class="day-hours-badge tabular">${dayTotal > 0 ? formatHoursLabel(dayTotal) : ''}</span>
+          `;
+          frag.appendChild(header);
+        });
+
+        // 3. Time labels & empty slots
+        for (let h = 0; h < TOTAL_HOURS; h++) {
+          const hour = START_HOUR + h;
+          const row = h + 2;
+          const isLastRow = h === TOTAL_HOURS - 1;
+
+          const label = document.createElement('div');
+          label.className = `time-label tabular${isLastRow ? ' is-last-row' : ''}`;
+          label.style.gridRow = row;
+          label.textContent = formatHour(hour);
+          frag.appendChild(label);
+
+          visibleDays.forEach((day, colIdx) => {
+            const isLastCol = colIdx === visibleDays.length - 1;
+            const slot = document.createElement('div');
+            slot.className = `time-slot${isLastCol ? ' is-last-col' : ''}${isLastRow ? ' is-last-row' : ''}`;
+            slot.style.gridColumn = colIdx + 2;
+            slot.style.gridRow = row;
+            slot.dataset.day = day.index;
+            slot.dataset.hour = hour;
+            slot.setAttribute('tabindex', '0');
+            slot.setAttribute('role', 'button');
+            slot.setAttribute('aria-label', `Add block on ${day.name} at ${formatHour(hour)}`);
+            frag.appendChild(slot);
+          });
+        }
+
+        // 4. Scheduled event blocks
+        const visibleDayMap = new Map(visibleDays.map((d, i) => [d.index, i]));
+        for (const ev of state.events) {
+          if (!visibleDayMap.has(ev.day)) continue;
+          const colIdx = visibleDayMap.get(ev.day);
+          const tracked = isEventAttendanceTracked(ev);
+          const attRec = tracked ? getAttendanceRecord(ev.title) : null;
+          const attPct = tracked ? getAttendancePct(attRec.attended, attRec.total) : null;
+
+          const block = document.createElement('article');
+          block.className = `event-block cat-${ev.category}`;
+          block.style.gridColumn = colIdx + 2;
+          block.style.gridRow = `${ev.startHour - START_HOUR + 2} / span ${ev.duration}`;
+          block.dataset.id = ev.id;
+          block.dataset.duration = ev.duration;
+          block.setAttribute('draggable', 'true');
+          block.setAttribute('tabindex', '0');
+          block.setAttribute('role', 'button');
+          const attAria = tracked
+            ? (attPct === null ? ', attendance not marked' : `, attendance ${attPct}% (${attRec.attended} of ${attRec.total})`)
+            : '';
+          block.setAttribute(
+            'aria-label',
+            `${ev.title}, ${CATEGORIES[ev.category].label}, ${DAYS[ev.day].name} ${formatTimeRange(ev.startHour, ev.duration)}${attAria}`
+          );
+
+          const top = document.createElement('div');
+          top.className = 'event-top';
+
+          const headerRow = document.createElement('div');
+          headerRow.className = 'event-header-row';
+
+          const titleEl = document.createElement('div');
+          titleEl.className = 'event-title';
+          titleEl.textContent = ev.title;
+          headerRow.appendChild(titleEl);
+
+          if (tracked) {
+            const badge = document.createElement('span');
+            const statusCls = getAttendanceStatusClass(attPct);
+            badge.className = `att-badge tabular${statusCls ? ' ' + statusCls : ''}`;
+            badge.textContent = attPct === null ? '0%' : `${attPct}%`;
+            badge.title = attPct === null
+              ? 'No classes marked yet — click ✓ or ✕ to mark attendance'
+              : `Attendance: ${attRec.attended}/${attRec.total} (${attPct}%)`;
+            headerRow.appendChild(badge);
+          }
+
+          top.appendChild(headerRow);
+
+          if (ev.room && ev.room.trim()) {
+            const meta = document.createElement('div');
+            meta.className = 'event-meta';
+            meta.innerHTML = `
+              <span class="event-room">
+                <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                <span></span>
+              </span>
+            `;
+            meta.querySelector('.event-room span').textContent = ev.room.trim();
+            top.appendChild(meta);
+          }
+
+          if (ev.duration >= 2 && ev.notes && ev.notes.trim()) {
+            const notesEl = document.createElement('div');
+            notesEl.className = 'event-notes-preview';
+            notesEl.textContent = ev.notes.trim();
+            top.appendChild(notesEl);
+          }
+
+          const bottom = document.createElement('div');
+          bottom.className = 'event-bottom';
+
+          const timeEl = document.createElement('div');
+          timeEl.className = 'event-time tabular';
+          timeEl.textContent = formatTimeRange(ev.startHour, ev.duration);
+          bottom.appendChild(timeEl);
+
+          if (tracked) {
+            const actions = document.createElement('div');
+            actions.className = 'att-quick-actions';
+
+            const presentBtn = document.createElement('button');
+            presentBtn.type = 'button';
+            presentBtn.className = 'att-quick-btn att-quick-present';
+            presentBtn.dataset.action = 'mark-present';
+            presentBtn.dataset.id = ev.id;
+            presentBtn.textContent = '✓';
+            presentBtn.title = `Mark Present for ${ev.title}`;
+            presentBtn.setAttribute('aria-label', `Mark present for ${ev.title}`);
+
+            const absentBtn = document.createElement('button');
+            absentBtn.type = 'button';
+            absentBtn.className = 'att-quick-btn att-quick-absent';
+            absentBtn.dataset.action = 'mark-absent';
+            absentBtn.dataset.id = ev.id;
+            absentBtn.textContent = '✕';
+            absentBtn.title = `Mark Absent for ${ev.title}`;
+            absentBtn.setAttribute('aria-label', `Mark absent for ${ev.title}`);
+
+            actions.appendChild(presentBtn);
+            actions.appendChild(absentBtn);
+            bottom.appendChild(actions);
+          }
+
+          block.appendChild(top);
+          block.appendChild(bottom);
+          frag.appendChild(block);
+        }
+
+        els.grid.appendChild(frag);
+      }
+
+      function renderAll() {
+        applyTheme();
+        syncHeaderControls();
+        renderLegend();
+        renderGrid();
+      }
+
+      /* ========================================================================
+         Rendering: Attendance Overview Modal
+         ======================================================================== */
+      function renderAttendanceOverview() {
+        const subjects = getTrackedSubjects();
+        const overall = getOverallAttendanceStats();
+
+        els.overviewOverallValue.textContent = overall.pct === null
+          ? 'No classes marked'
+          : `${overall.pct}% (${overall.attended}/${overall.total})`;
+        els.minAttendanceInput.value = String(state.minAttendance);
+        els.attendanceSubjectList.innerHTML = '';
+
+        if (subjects.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'att-empty-state';
+          empty.textContent = 'No attendance-tracked subjects yet. Add a Lecture or Lab block, or enable tracking on any block.';
+          els.attendanceSubjectList.appendChild(empty);
+          return;
+        }
+
+        for (const sub of subjects) {
+          const rec = getAttendanceRecord(sub.title);
+          const pct = getAttendancePct(rec.attended, rec.total);
+          const statusCls = getAttendanceStatusClass(pct);
+          const cat = CATEGORIES[sub.category] || CATEGORIES.lecture;
+
+          const card = document.createElement('div');
+          card.className = 'att-subject-card';
+
+          const topRow = document.createElement('div');
+          topRow.className = 'att-subject-top';
+
+          const nameWrap = document.createElement('div');
+          nameWrap.className = 'att-subject-name';
+          const swatch = document.createElement('span');
+          swatch.className = 'legend-swatch';
+          swatch.style.backgroundColor = `var(${cat.cssVar})`;
+          const nameSpan = document.createElement('span');
+          nameSpan.textContent = sub.title;
+          nameWrap.appendChild(swatch);
+          nameWrap.appendChild(nameSpan);
+
+          const badge = document.createElement('span');
+          badge.className = `att-badge tabular${statusCls ? ' ' + statusCls : ''}`;
+          badge.textContent = pct === null ? '0%' : `${pct}%`;
+
+          topRow.appendChild(nameWrap);
+          topRow.appendChild(badge);
+
+          const track = document.createElement('div');
+          track.className = 'att-progress-track';
+          const fill = document.createElement('div');
+          fill.className = `att-progress-fill${statusCls ? ' ' + statusCls : ''}`;
+          fill.style.width = `${pct === null ? 0 : pct}%`;
+          track.appendChild(fill);
+
+          const bottomRow = document.createElement('div');
+          bottomRow.className = 'att-subject-bottom';
+
+          const stats = document.createElement('div');
+          stats.className = 'att-subject-stats tabular';
+          stats.textContent = `${rec.attended}/${rec.total} attended · ${getAttendanceAdvice(rec.attended, rec.total)}`;
+
+          const actions = document.createElement('div');
+          actions.className = 'att-subject-actions';
+
+          const presentBtn = document.createElement('button');
+          presentBtn.type = 'button';
+          presentBtn.className = 'btn btn-sm att-btn-present';
+          presentBtn.textContent = '+ Present';
+          presentBtn.addEventListener('click', () => markSubjectAttendance(sub.title, true));
+
+          const absentBtn = document.createElement('button');
+          absentBtn.type = 'button';
+          absentBtn.className = 'btn btn-sm att-btn-absent';
+          absentBtn.textContent = '+ Absent';
+          absentBtn.addEventListener('click', () => markSubjectAttendance(sub.title, false));
+
+          actions.appendChild(presentBtn);
+          actions.appendChild(absentBtn);
+
+          bottomRow.appendChild(stats);
+          bottomRow.appendChild(actions);
+
+          card.appendChild(topRow);
+          card.appendChild(track);
+          card.appendChild(bottomRow);
+          els.attendanceSubjectList.appendChild(card);
+        }
+      }
+
+      /* ========================================================================
+         Drag-and-Drop Handlers (Delegated on Grid)
+         ======================================================================== */
+      function clearDropHighlights() {
+        els.grid.querySelectorAll('.drop-valid, .drop-invalid').forEach(el => {
+          el.classList.remove('drop-valid', 'drop-invalid');
+        });
+      }
+
+      function highlightDropTarget(day, startHour, duration) {
+        clearDropHighlights();
+        const valid = fitsInDay(startHour, duration) && !hasOverlap(day, startHour, duration, draggedEventId);
+        const cls = valid ? 'drop-valid' : 'drop-invalid';
+
+        for (let offset = 0; offset < duration; offset++) {
+          const targetHour = startHour + offset;
+          if (targetHour >= END_HOUR) break;
+          const slot = els.grid.querySelector(`.time-slot[data-day="${day}"][data-hour="${targetHour}"]`);
+          if (slot) slot.classList.add(cls);
+        }
+      }
+
+      els.grid.addEventListener('dragstart', e => {
+        if (e.target.closest('.att-quick-btn')) {
+          e.preventDefault();
+          return;
+        }
+        const block = e.target.closest('.event-block');
+        if (!block) return;
+        draggedEventId = block.dataset.id;
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', draggedEventId);
+
+        requestAnimationFrame(() => {
+          block.classList.add('is-dragging');
+          els.grid.classList.add('is-dragging-active');
+        });
+      });
+
+      els.grid.addEventListener('dragend', () => {
+        draggedEventId = null;
+        els.grid.classList.remove('is-dragging-active');
+        els.grid.querySelectorAll('.event-block.is-dragging').forEach(el => el.classList.remove('is-dragging'));
+        clearDropHighlights();
+      });
+
+      els.grid.addEventListener('dragover', e => {
+        if (!draggedEventId) return;
+        const slot = e.target.closest('.time-slot');
+        if (!slot) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+
+        const ev = state.events.find(item => item.id === draggedEventId);
+        if (!ev) return;
+
+        const day = Number(slot.dataset.day);
+        const hour = Number(slot.dataset.hour);
+        highlightDropTarget(day, hour, ev.duration);
+      });
+
+      els.grid.addEventListener('dragleave', e => {
+        if (!els.grid.contains(e.relatedTarget)) {
+          clearDropHighlights();
+        }
+      });
+
+      els.grid.addEventListener('drop', e => {
+        e.preventDefault();
+        if (!draggedEventId) return;
+
+        const slot = e.target.closest('.time-slot');
+        clearDropHighlights();
+        if (!slot) return;
+
+        const ev = state.events.find(item => item.id === draggedEventId);
+        if (!ev) return;
+
+        const newDay = Number(slot.dataset.day);
+        const newHour = Number(slot.dataset.hour);
+
+        if (ev.day === newDay && ev.startHour === newHour) return;
+
+        if (!fitsInDay(newHour, ev.duration)) {
+          showToast(`A ${formatHoursLabel(ev.duration)} block doesn't fit starting at ${formatHour(newHour)}.`, 'warning');
+          return;
+        }
+
+        if (hasOverlap(newDay, newHour, ev.duration, ev.id)) {
+          showToast('That time slot overlaps with an existing block.', 'warning');
+          return;
+        }
+
+        ev.day = newDay;
+        ev.startHour = newHour;
+        saveState();
+        renderLegend();
+        renderGrid();
+      });
+
+      /* ========================================================================
+         Grid Click & Keyboard Interaction
+         ======================================================================== */
+      els.grid.addEventListener('click', e => {
+        const quickBtn = e.target.closest('.att-quick-btn');
+        if (quickBtn) {
+          e.stopPropagation();
+          const ev = state.events.find(item => item.id === quickBtn.dataset.id);
+          if (!ev) return;
+          markSubjectAttendance(ev.title, quickBtn.dataset.action === 'mark-present');
+          return;
+        }
+
+        const block = e.target.closest('.event-block');
+        if (block) {
+          openEventModalForEdit(block.dataset.id);
+          return;
+        }
+
+        const slot = e.target.closest('.time-slot');
+        if (slot) {
+          openEventModalForNew(Number(slot.dataset.day), Number(slot.dataset.hour));
+        }
+      });
+
+      els.grid.addEventListener('keydown', e => {
+        if (e.target.closest('.att-quick-btn')) return;
+        if (e.key === 'Enter' || e.key === ' ') {
+          const block = e.target.closest('.event-block');
+          if (block) {
+            e.preventDefault();
+            openEventModalForEdit(block.dataset.id);
+            return;
+          }
+          const slot = e.target.closest('.time-slot');
+          if (slot) {
+            e.preventDefault();
+            openEventModalForNew(Number(slot.dataset.day), Number(slot.dataset.hour));
+          }
+        }
+      });
+
+      /* ========================================================================
+         Modal Helpers: Add / Edit Event
+         ======================================================================== */
+      function buildModalStaticOptions() {
+        els.eventDaySelect.innerHTML = DAYS.map(d => `<option value="${d.index}">${d.name}</option>`).join('');
+
+        const hours = [];
+        for (let h = START_HOUR; h < END_HOUR; h++) {
+          hours.push(`<option value="${h}">${formatHour(h)}</option>`);
+        }
+        els.eventStartSelect.innerHTML = hours.join('');
+
+        els.categoryPicker.innerHTML = '';
+        for (const key of CATEGORY_KEYS) {
+          const cat = CATEGORIES[key];
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'category-option';
+          btn.dataset.category = key;
+          btn.setAttribute('role', 'radio');
+          btn.setAttribute('aria-checked', 'false');
+          btn.style.setProperty('--opt-accent', `var(${cat.cssVar})`);
+          btn.style.setProperty('--opt-bg', `var(${cat.bgVar})`);
+          btn.innerHTML = `<span class="dot"></span><span>${cat.label}</span>`;
+          btn.addEventListener('click', () => {
+            setSelectedCategory(key);
+            if (!editingEventId && !userToggledAttendanceCheckbox) {
+              els.eventTrackAttendance.checked = DEFAULT_TRACKED_CATEGORIES.has(key);
+              syncModalAttendanceUI();
+            }
+          });
+          els.categoryPicker.appendChild(btn);
+        }
+      }
+
+      function setSelectedCategory(key) {
+        selectedCategory = key;
+        els.categoryPicker.querySelectorAll('.category-option').forEach(btn => {
+          btn.setAttribute('aria-checked', String(btn.dataset.category === key));
+        });
+      }
+
+      function syncModalAttendanceUI() {
+        const enabled = els.eventTrackAttendance.checked;
+        els.modalAttControls.classList.toggle('is-disabled', !enabled);
+
+        let attended = Math.max(0, Math.floor(Number(els.eventAttendedInput.value) || 0));
+        let total = Math.max(0, Math.floor(Number(els.eventTotalClassesInput.value) || 0));
+        if (attended > total) {
+          total = attended;
+          els.eventTotalClassesInput.value = String(total);
+        }
+
+        if (!enabled) {
+          els.modalAttBadge.textContent = 'Off';
+          els.modalAttBadge.className = 'att-badge tabular';
+          els.modalAttHint.textContent = 'Attendance badge is hidden on this block.';
+          return;
+        }
+
+        const pct = getAttendancePct(attended, total);
+        const statusCls = getAttendanceStatusClass(pct);
+        els.modalAttBadge.textContent = pct === null ? '0%' : `${pct}%`;
+        els.modalAttBadge.className = `att-badge tabular${statusCls ? ' ' + statusCls : ''}`;
+        els.modalAttHint.textContent = getAttendanceAdvice(attended, total);
+      }
+
+      function openBackdrop(el) {
+        el.hidden = false;
+        requestAnimationFrame(() => el.classList.add('is-open'));
+      }
+
+      function closeBackdrop(el) {
+        el.classList.remove('is-open');
+        const onEnd = () => { el.hidden = true; };
+        el.addEventListener('transitionend', onEnd, { once: true });
+        setTimeout(() => { if (!el.classList.contains('is-open')) el.hidden = true; }, 260);
+      }
+
+      function openEventModalForNew(day, startHour) {
+        editingEventId = null;
+        userToggledAttendanceCheckbox = false;
+        const slot = (typeof day === 'number' && typeof startHour === 'number')
+          ? { day, hour: startHour }
+          : findFirstOpenSlot();
+
+        els.eventModalTitle.textContent = 'Add Schedule Block';
+        els.deleteEventBtn.style.display = 'none';
+        els.eventTitleInput.value = '';
+        setSelectedCategory('lecture');
+        els.eventDaySelect.value = String(slot.day);
+        els.eventStartSelect.value = String(slot.hour);
+        els.eventDurationSelect.value = '1';
+        els.eventTrackAttendance.checked = true;
+        els.eventAttendedInput.value = '0';
+        els.eventTotalClassesInput.value = '0';
+        els.eventRoomInput.value = '';
+        els.eventNotesInput.value = '';
+        syncModalAttendanceUI();
+        openBackdrop(els.eventModal);
+        setTimeout(() => els.eventTitleInput.focus(), 50);
+      }
+
+      function openEventModalForEdit(id) {
+        const ev = state.events.find(item => item.id === id);
+        if (!ev) return;
+        editingEventId = id;
+        userToggledAttendanceCheckbox = true;
+        const rec = getAttendanceRecord(ev.title);
+
+        els.eventModalTitle.textContent = 'Edit Schedule Block';
+        els.deleteEventBtn.style.display = 'inline-flex';
+        els.eventTitleInput.value = ev.title;
+        setSelectedCategory(ev.category);
+        els.eventDaySelect.value = String(ev.day);
+        els.eventStartSelect.value = String(ev.startHour);
+        els.eventDurationSelect.value = String(ev.duration);
+        els.eventTrackAttendance.checked = isEventAttendanceTracked(ev);
+        els.eventAttendedInput.value = String(rec.attended);
+        els.eventTotalClassesInput.value = String(rec.total);
+        els.eventRoomInput.value = ev.room || '';
+        els.eventNotesInput.value = ev.notes || '';
+        syncModalAttendanceUI();
+        openBackdrop(els.eventModal);
+        setTimeout(() => els.eventTitleInput.focus(), 50);
+      }
+
+      function closeEventModal() {
+        closeBackdrop(els.eventModal);
+      }
+
+      els.eventTitleInput.addEventListener('blur', () => {
+        const existing = getAttendanceRecord(els.eventTitleInput.value);
+        if (existing.total > 0 && Number(els.eventTotalClassesInput.value) === 0) {
+          els.eventAttendedInput.value = String(existing.attended);
+          els.eventTotalClassesInput.value = String(existing.total);
+          syncModalAttendanceUI();
+        }
+      });
+
+      els.eventTrackAttendance.addEventListener('change', () => {
+        userToggledAttendanceCheckbox = true;
+        syncModalAttendanceUI();
+      });
+
+      els.eventAttendedInput.addEventListener('input', () => {
+        const att = Math.max(0, Math.floor(Number(els.eventAttendedInput.value) || 0));
+        const tot = Math.max(0, Math.floor(Number(els.eventTotalClassesInput.value) || 0));
+        if (att > tot) els.eventTotalClassesInput.value = String(att);
+        syncModalAttendanceUI();
+      });
+
+      els.eventTotalClassesInput.addEventListener('input', () => {
+        const att = Math.max(0, Math.floor(Number(els.eventAttendedInput.value) || 0));
+        const tot = Math.max(0, Math.floor(Number(els.eventTotalClassesInput.value) || 0));
+        if (tot < att) els.eventAttendedInput.value = String(tot);
+        syncModalAttendanceUI();
+      });
+
+      els.modalMarkPresentBtn.addEventListener('click', () => {
+        const att = Math.max(0, Math.floor(Number(els.eventAttendedInput.value) || 0));
+        const tot = Math.max(0, Math.floor(Number(els.eventTotalClassesInput.value) || 0));
+        els.eventAttendedInput.value = String(att + 1);
+        els.eventTotalClassesInput.value = String(tot + 1);
+        syncModalAttendanceUI();
+      });
+
+      els.modalMarkAbsentBtn.addEventListener('click', () => {
+        const tot = Math.max(0, Math.floor(Number(els.eventTotalClassesInput.value) || 0));
+        els.eventTotalClassesInput.value = String(tot + 1);
+        syncModalAttendanceUI();
+      });
+
+      els.modalResetAttBtn.addEventListener('click', () => {
+        els.eventAttendedInput.value = '0';
+        els.eventTotalClassesInput.value = '0';
+        syncModalAttendanceUI();
+      });
+
+      els.eventForm.addEventListener('submit', e => {
+        e.preventDefault();
+        const title = els.eventTitleInput.value.trim();
+        const day = Number(els.eventDaySelect.value);
+        const startHour = Number(els.eventStartSelect.value);
+        const duration = Number(els.eventDurationSelect.value);
+        const room = els.eventRoomInput.value.trim();
+        const notes = els.eventNotesInput.value.trim();
+        const trackAttendance = els.eventTrackAttendance.checked;
+        const attended = Math.max(0, Math.floor(Number(els.eventAttendedInput.value) || 0));
+        const total = Math.max(attended, Math.floor(Number(els.eventTotalClassesInput.value) || 0));
+
+        if (!title) {
+          showToast('Please enter a subject or title.', 'warning');
+          els.eventTitleInput.focus();
+          return;
+        }
+
+        if (!fitsInDay(startHour, duration)) {
+          showToast(`Block must end by ${formatHour(END_HOUR)}.`, 'warning');
+          return;
+        }
+
+        if (hasOverlap(day, startHour, duration, editingEventId)) {
+          showToast('This overlaps with another scheduled block.', 'warning');
+          return;
+        }
+
+        if (day === 6 && !state.showSunday) {
+          state.showSunday = true;
+        }
+
+        if (trackAttendance) {
+          setAttendanceRecord(title, attended, total);
+        }
+
+        if (editingEventId) {
+          const ev = state.events.find(item => item.id === editingEventId);
+          if (ev) {
+            Object.assign(ev, { title, category: selectedCategory, day, startHour, duration, room, notes, trackAttendance });
+          }
+          showToast('Block updated.');
+        } else {
+          state.events.push({
+            id: generateId(),
+            title,
+            category: selectedCategory,
+            day,
+            startHour,
+            duration,
+            room,
+            notes,
+            trackAttendance
+          });
+          showToast('Block added.');
+        }
+
+        saveState();
+        renderAll();
+        closeEventModal();
+      });
+
+      els.deleteEventBtn.addEventListener('click', () => {
+        if (!editingEventId) return;
+        const removed = state.events.find(ev => ev.id === editingEventId);
+        state.events = state.events.filter(ev => ev.id !== editingEventId);
+        saveState();
+        renderAll();
+        closeEventModal();
+        showToast('Block removed.', 'info', removed ? () => {
+          state.events.push(removed);
+          saveState();
+          renderAll();
+        } : null);
+      });
+
+      els.closeEventModalBtn.addEventListener('click', closeEventModal);
+      els.cancelEventBtn.addEventListener('click', closeEventModal);
+      els.eventModal.addEventListener('click', e => {
+        if (e.target === els.eventModal) closeEventModal();
+      });
+
+      /* ========================================================================
+         Modal Helpers: Attendance Overview
+         ======================================================================== */
+      function openAttendanceModal() {
+        renderAttendanceOverview();
+        openBackdrop(els.attendanceModal);
+      }
+
+      function closeAttendanceModal() {
+        closeBackdrop(els.attendanceModal);
+      }
+
+      els.attendanceOverviewBtn.addEventListener('click', openAttendanceModal);
+      els.closeAttendanceModalBtn.addEventListener('click', closeAttendanceModal);
+      els.doneAttendanceBtn.addEventListener('click', closeAttendanceModal);
+      els.attendanceModal.addEventListener('click', e => {
+        if (e.target === els.attendanceModal) closeAttendanceModal();
+      });
+
+      els.minAttendanceInput.addEventListener('change', () => {
+        const val = Math.max(1, Math.min(100, Math.round(Number(els.minAttendanceInput.value) || 75)));
+        state.minAttendance = val;
+        els.minAttendanceInput.value = String(val);
+        saveState();
+        renderAll();
+        renderAttendanceOverview();
+      });
+
+      els.resetAllAttendanceBtn.addEventListener('click', () => {
+        if (Object.keys(state.attendance).length === 0) {
+          showToast('All attendance counts are already at 0.');
+          return;
+        }
+        openConfirmModal({
+          title: 'Reset all attendance counts?',
+          message: 'This will set attended and total class counts to 0 for every subject.',
+          confirmLabel: 'Reset Counts',
+          danger: true,
+          onConfirm: () => {
+            state.attendance = {};
+            saveState();
+            renderAll();
+            renderAttendanceOverview();
+            showToast('Attendance counts reset.');
+          }
+        });
+      });
+
+      /* ========================================================================
+         Modal Helpers: Confirmation Dialog
+         ======================================================================== */
+      function openConfirmModal({ title, message, confirmLabel, danger = false, onConfirm }) {
+        els.confirmModalTitle.textContent = title;
+        els.confirmModalMessage.textContent = message;
+        els.acceptConfirmBtn.textContent = confirmLabel;
+        els.acceptConfirmBtn.className = danger ? 'btn btn-danger' : 'btn btn-primary';
+        confirmCallback = onConfirm;
+        openBackdrop(els.confirmModal);
+        setTimeout(() => els.acceptConfirmBtn.focus(), 50);
+      }
+
+      function closeConfirmModal() {
+        confirmCallback = null;
+        closeBackdrop(els.confirmModal);
+      }
+
+      els.acceptConfirmBtn.addEventListener('click', () => {
+        if (typeof confirmCallback === 'function') confirmCallback();
+        closeConfirmModal();
+      });
+      els.closeConfirmModalBtn.addEventListener('click', closeConfirmModal);
+      els.cancelConfirmBtn.addEventListener('click', closeConfirmModal);
+      els.confirmModal.addEventListener('click', e => {
+        if (e.target === els.confirmModal) closeConfirmModal();
+      });
+
+      /* ========================================================================
+         Toolbar & Global Event Listeners
+         ======================================================================== */
+      els.titleInput.addEventListener('input', () => {
+        state.title = els.titleInput.value;
+        document.title = `${state.title.trim() || 'Semester Timetable'} — College Schedule Maker`;
+        saveState();
+      });
+
+      els.titleInput.addEventListener('blur', () => {
+        if (!els.titleInput.value.trim()) {
+          state.title = 'Semester Timetable';
+          els.titleInput.value = state.title;
+          document.title = `${state.title} — College Schedule Maker`;
+          saveState();
+        }
+      });
+
+      els.addBlockBtn.addEventListener('click', () => openEventModalForNew());
+
+      els.toggleSundayBtn.addEventListener('click', () => {
+        state.showSunday = !state.showSunday;
+        saveState();
+        renderAll();
+      });
+
+      els.resetSampleBtn.addEventListener('click', () => {
+        openConfirmModal({
+          title: 'Reset to sample schedule?',
+          message: 'This will replace your current blocks with the default sample college timetable.',
+          confirmLabel: 'Reset Sample',
+          onConfirm: () => {
+            state.events = getSampleEvents();
+            saveState();
+            renderAll();
+            showToast('Sample schedule restored.');
+          }
+        });
+      });
+
+      els.clearAllBtn.addEventListener('click', () => {
+        if (state.events.length === 0) {
+          showToast('Your timetable is already empty.');
+          return;
+        }
+        openConfirmModal({
+          title: 'Clear all scheduled blocks?',
+          message: 'All blocks across the week will be permanently removed from this browser.',
+          confirmLabel: 'Clear All',
+          danger: true,
+          onConfirm: () => {
+            state.events = [];
+            saveState();
+            renderAll();
+            showToast('Timetable cleared.');
+          }
+        });
+      });
+
+      els.printBtn.addEventListener('click', () => window.print());
+
+      els.themeToggleBtn.addEventListener('click', () => {
+        state.theme = state.theme === 'dark' ? 'light' : 'dark';
+        saveState();
+        applyTheme();
+      });
+
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') {
+          if (!els.confirmModal.hidden) {
+            closeConfirmModal();
+          } else if (!els.eventModal.hidden) {
+            closeEventModal();
+          } else if (!els.attendanceModal.hidden) {
+            closeAttendanceModal();
+          }
+        }
+      });
+
+      /* ========================================================================
+         Initialize
+         ======================================================================== */
+      buildModalStaticOptions();
+      loadState();
+      renderAll();
+    })();
+  </script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
