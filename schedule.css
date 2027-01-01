@@ -1551,7 +1551,7 @@ textarea.form-control {
   }
 }
 
-
+/* Keep Save visible: the form scrolls inside the dialog on short screens */
 .modal-dialog { max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); }
 .modal-dialog > form { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
 .modal-dialog .modal-body { flex: 1 1 auto; min-height: 0; }
