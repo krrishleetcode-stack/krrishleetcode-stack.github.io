@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "io.github.krrish.timetable",
+        "sha256_cert_fingerprints": ["73:2E:AA:72:60:EF:7E:56:8B:D2:4E:D7:CF:89:9E:EF:A5:D4:0E:14:17:CE:AB:D0:1B:17:A8:46:D6:58:3F:91"]
+      }
+    }]
